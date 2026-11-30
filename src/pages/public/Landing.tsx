@@ -1,31 +1,55 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import anime from 'animejs'
 import { useApp } from '../../context/AppContext'
 import { LESSONS_PATH } from '../../lib/navigation'
 import logoFull from '../../assets/logo-full.png'
+import videoLaura from '../../assets/landing/laura-presentazione.mp4'
+import videoPoster from '../../assets/landing/video-poster.webp'
+import icoEquilibrio from '../../assets/landing/icona-equilibrio.webp'
+import icoRallentare from '../../assets/landing/icona-rallentare.webp'
+import icoCorpo from '../../assets/landing/icona-corpo.webp'
+import icoSperimentare from '../../assets/landing/icona-sperimentare.webp'
+import imgGruppo from '../../assets/landing/lezioni-gruppo.webp'
+import imgPrivate from '../../assets/landing/lezioni-private.webp'
+import imgLaura from '../../assets/landing/laura.webp'
+import imgLabYoga from '../../assets/landing/lab-yoga.webp'
+import imgLabLaboratorio from '../../assets/landing/lab-laboratorio.webp'
+import imgPrivatiYoga from '../../assets/landing/privati-yoga.webp'
+import imgPrivatiEvento from '../../assets/landing/privati-evento.webp'
+import imgTeamYoga from '../../assets/landing/team-yoga.webp'
+import imgTeamBuilding from '../../assets/landing/team-building.webp'
+import imgCreativita from '../../assets/landing/attivita-creativita.webp'
+import imgNatura from '../../assets/landing/attivita-natura.webp'
+import imgBenessere from '../../assets/landing/attivita-benessere.webp'
+import imgGift from '../../assets/landing/gift-card.webp'
+import cal1 from '../../assets/landing/calendario-1.webp'
+import cal2 from '../../assets/landing/calendario-2.webp'
+import cal3 from '../../assets/landing/calendario-3.webp'
+import cal4 from '../../assets/landing/calendario-4.webp'
+import cal5 from '../../assets/landing/calendario-5.webp'
+import cal6 from '../../assets/landing/calendario-6.webp'
 import './Landing.css'
 
 /* ──────────────────────────────────────────────────────────────
    Landing di laurapagnossin.it (home "/").
+   Testi, foto e video dall'anteprima di Laura (27/11/2026).
    Pulsante principale: prova gratuita su WhatsApp.
-   Pulsanti secondari: area lezioni, accedi, registrati.
    I testi tra [parentesi quadre] sono placeholder da sostituire.
    ────────────────────────────────────────────────────────────── */
 
 const WA_NUMBER = '393425211458' // +39 342 521 1458
-const ADDRESS = '[Via e numero], Porcia (PN)' // TODO: indirizzo della sala
+const WA_GROUP = '' // TODO: link di invito al gruppo WhatsApp della community Yoga & Lab
 
 declare global {
   interface Window { fbq?: (...args: unknown[]) => void }
 }
 
-function waLink(slot?: string): string {
-  const text = slot
-    ? `Ciao Laura, vorrei prenotare la lezione di prova gratuita di ${slot}.`
-    : 'Ciao Laura, vorrei prenotare la lezione di prova gratuita. Quali orari hai liberi?'
-  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`
+function waLink(text?: string): string {
+  return `https://wa.me/${WA_NUMBER}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 }
+
+const TRIAL_TEXT = 'Ciao Laura, vorrei prenotare la lezione di prova gratuita. Quali orari hai liberi?'
 
 function trackContact() {
   window.fbq?.('track', 'Contact')
@@ -37,37 +61,63 @@ function reducedMotion(): boolean {
 
 const SCHEDULE = [
   { day: 'Lunedì', slots: [
-    { time: '9:15 – 10:15', part: 'Mattina', value: 'lunedì alle 9:15' },
-    { time: '18:30 – 19:30', part: 'Sera', value: 'lunedì alle 18:30' },
+    { time: '9:15', name: 'Yoga del risveglio', style: 'Stile dolce', value: 'lunedì alle 9:15 (Yoga del risveglio)' },
+    { time: '18:30', name: 'Hatha-Vinyasa', style: 'Stile dinamico', value: 'lunedì alle 18:30 (Hatha-Vinyasa)' },
   ] },
   { day: 'Giovedì', slots: [
-    { time: '18:20 – 19:20', part: 'Sera', value: 'giovedì alle 18:20' },
-    { time: '19:30 – 20:30', part: 'Sera', value: 'giovedì alle 19:30' },
+    { time: '18:20', name: 'Yin Yoga', style: 'Stile dolce', value: 'giovedì alle 18:20 (Yin Yoga)' },
+    { time: '19:30', name: 'Hatha-Vinyasa', style: 'Stile dinamico', value: 'giovedì alle 19:30 (Hatha-Vinyasa)' },
   ] },
 ]
 
-const FOR_WHO: { icon: string; text: string }[] = [
-  { icon: 'M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM12 8v6M8 21l4-7 4 7M7 11h10', text: 'Non hai mai fatto yoga e non sai da dove partire.' },
-  { icon: 'M4 18h16M6 18V9h12v9M9 9V6h6v3', text: 'Passi tante ore seduto o in piedi e la sera la schiena si fa sentire.' },
-  { icon: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16ZM12 7v5l3 2', text: 'Lavori su turni e ti serve un orario al mattino o alla sera.' },
-  { icon: 'M3 12h4l2-5 4 10 2-5h6', text: "Cerchi un'ora fissa nella settimana per staccare la testa." },
-  { icon: 'M8 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM16 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5', text: 'Vuoi conoscere gente nuova qui in zona.' },
+const FOR_WHO = [
+  { icon: icoEquilibrio, text: 'Cerchi equilibrio e benessere' },
+  { icon: icoRallentare, text: 'Vuoi rallentare e dedicarti del tempo' },
+  { icon: icoCorpo, text: 'Vuoi riconnetterti con il tuo corpo' },
+  { icon: icoSperimentare, text: 'Hai voglia di sperimentare qualcosa di nuovo' },
+]
+
+const LAB_POINTS = [
+  { b: 'Un tema diverso', t: 'da esplorare a ogni appuntamento.' },
+  { b: 'Una pratica di yoga', t: "guidata da me e ispirata al tema dell'incontro." },
+  { b: 'Un laboratorio creativo', t: 'condotto da me o da professionisti specializzati.' },
+  { b: 'Un momento di condivisione', t: 'per conoscere nuove persone, stare insieme e creare nuove connessioni.' },
+]
+
+const ACTIVITIES = [
+  { img: imgLabYoga, title: 'Movimento', text: 'Yoga e meditazione', alt: 'Tappetino arrotolato in una sala luminosa' },
+  { img: imgCreativita, title: 'Creatività', text: 'Ceramica e pittura', alt: 'Ciotola di ceramica fatta a mano' },
+  { img: imgNatura, title: 'Natura', text: 'Camminate e botanica', alt: 'Sentiero nel bosco' },
+  { img: imgBenessere, title: 'Benessere', text: 'Esperienze sensoriali', alt: 'Olio essenziale, lavanda e candela' },
+]
+
+/* Anteprima di Laura: si vede solo finché in admin non ci sono eventi futuri. */
+const PREVIEW_EVENTS = [
+  { img: cal1, day: '23', month: 'GEN', title: 'Yoga & Vision Board', text: 'Yoga, intenzioni e visualizzazione.' },
+  { img: cal2, day: '20', month: 'FEB', title: 'Yoga & Ceramica', text: 'Yoga e laboratorio di ceramica.' },
+  { img: cal3, day: '20', month: 'MAR', title: 'Yoga & Oli Essenziali', text: 'Yoga e profumo botanico.' },
+  { img: cal4, day: '24', month: 'APR', title: 'Yoga & Pittura Creativa', text: 'Yoga e creatività attraverso il colore.' },
+  { img: cal5, day: '22', month: 'MAG', title: 'Yoga & Candele Naturali', text: 'Yoga e creazione di candele.' },
+  { img: cal6, day: '6', month: 'GIU', title: 'Yoga & Piante Officinali', text: 'Yoga e laboratorio botanico.' },
 ]
 
 const FAQ = [
-  { q: 'Non ho mai fatto yoga. Posso venire?', a: 'Sì. La prova serve proprio a capire se ti trovi bene. Scrivimi che è la tua prima volta e ti seguo io.' },
-  { q: 'Lavoro su turni. Come faccio?', a: 'Ci sono 4 orari: lunedì alle 9:15 e alle 18:30, giovedì alle 18:20 e alle 19:30. Mandami i tuoi turni e troviamo insieme la fascia che ti va bene.' },
-  { q: 'Quanto costa dopo la prova?', a: 'Te lo spiego a fine lezione, con i pacchetti disponibili. La prova è gratuita e non ti impegna a niente.' },
-  { q: 'Posso venire solo ogni tanto?', a: 'Sì. Dopo la prova ti mostro le formule, anche quelle con i giorni liberi.' },
-  { q: 'Cosa devo portare?', a: "Un abbigliamento comodo. [Tappetino: c'è in sala o va portato?]" },
-  { q: 'Quante persone ci sono a lezione?', a: 'Al massimo 15. Per questo i posti vanno prenotati.' },
+  { q: 'Non ho mai praticato yoga, posso partecipare?', a: 'Certo! Le mie lezioni sono adatte sia a chi si avvicina allo yoga per la prima volta, sia a chi pratica già. Propongo stili più dolci e altri più dinamici, ma puoi scegliere liberamente da quale iniziare. Durante ogni lezione ti offrirò diverse opzioni, per adattare la pratica al tuo livello e alle tue capacità.' },
+  { q: 'Devo essere flessibile?', a: 'Assolutamente no! La flessibilità non è un prerequisito per praticare yoga. La pratica si adatta alle tue capacità e, con il tempo e la costanza, ti aiuterà a sviluppare maggiore mobilità e flessibilità.' },
+  { q: 'Come prenoto la prova gratuita?', a: 'Scegli un orario e contattami su WhatsApp.' },
+  { q: 'Quanto durano le lezioni?', a: '60 minuti.' },
+  { q: 'Cosa devo portare?', a: 'Tappetino, abbigliamento comodo e coperta.' },
+  { q: 'Quanto costano le lezioni?', a: 'La prima lezione di gruppo è gratuita, così potrai conoscere il mio approccio e capire se la pratica fa per te. In occasione della lezione di prova ti darò tutte le informazioni sui pacchetti disponibili.' },
+  { q: 'Come posso organizzare una lezione privata?', a: 'Contattami su WhatsApp attraverso i pulsanti presenti sul sito. Potremo confrontarci sulle tue esigenze e organizzare insieme una pratica personalizzata.' },
+  { q: 'Serve esperienza per Yoga & Lab?', a: "No! Gli appuntamenti Yoga & Lab sono aperti a tutti, indipendentemente dal livello di pratica. Non è necessario avere esperienza né nello yoga né nelle attività creative proposte." },
+  { q: 'Posso organizzare un evento privato o aziendale anche senza una lezione di yoga?', a: 'Certamente! Le esperienze su misura possono includere laboratori creativi, attività nella natura ed esperienze di benessere, anche senza una pratica di yoga. Costruiremo insieme la proposta più adatta alle tue esigenze.' },
   { q: 'Sono già iscritto. Dove prenoto le lezioni?', a: "Nell'area lezioni: accedi con la tua email e scegli la lezione dal calendario." },
 ]
 
 const REVIEWS = [
   { quote: "[Frase vera di un'iscritta o un iscritto, presa da un messaggio WhatsApp]", who: '[Nome, da quanto pratica]', initial: 'A' },
   { quote: '[Seconda testimonianza: meglio se parla della prima lezione]', who: '[Nome, da quanto pratica]', initial: 'B' },
-  { quote: '[Terza testimonianza: meglio se parla della schiena o dello stress]', who: '[Nome, da quanto pratica]', initial: 'C' },
+  { quote: '[Terza testimonianza: meglio se parla di un evento Yoga & Lab]', who: '[Nome, da quanto pratica]', initial: 'C' },
 ]
 
 /** Evidenzia i placeholder [tra parentesi quadre]. */
@@ -82,13 +132,9 @@ function WaIcon() {
   )
 }
 
-function CameraIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2" /><circle cx="12" cy="13" r="3.5" /><path d="M8 6l1.5-2h5L16 6" /></svg>
-}
-
-function WaButton({ slot, label, className = '' }: { slot?: string; label: string; className?: string }) {
+function WaButton({ text, label, className = '' }: { text?: string; label: string; className?: string }) {
   return (
-    <a className={`lp-btn lp-magnet ${className}`} href={waLink(slot)} target="_blank" rel="noopener noreferrer" onClick={trackContact}>
+    <a className={`lp-btn lp-magnet ${className}`} href={waLink(text)} target="_blank" rel="noopener noreferrer" onClick={trackContact}>
       <span className="lp-btn__ico"><WaIcon /></span>{label}
     </a>
   )
@@ -177,12 +223,12 @@ function PathsCanvas() {
   return <canvas ref={ref} className="lp-paths" aria-hidden="true" />
 }
 
-/* ── Scelta dell'orario ── */
+/* ── Scelta della lezione di prova ── */
 function SlotPicker() {
-  const [picked, setPicked] = useState('lunedì alle 18:30')
+  const [picked, setPicked] = useState(SCHEDULE[0].slots[1])
   const pickedRef = useRef<HTMLElement>(null)
-  function choose(value: string) {
-    setPicked(value)
+  function choose(slot: typeof picked) {
+    setPicked(slot)
     if (!reducedMotion() && pickedRef.current) {
       anime.remove(pickedRef.current)
       anime({ targets: pickedRef.current, opacity: [0, 1], translateY: [10, 0], duration: 450, easing: 'easeOutCubic' })
@@ -196,8 +242,8 @@ function SlotPicker() {
             <h3 className="lp-day__title">{d.day}</h3>
             <div className="lp-slots">
               {d.slots.map(s => (
-                <button key={s.value} type="button" className="lp-slot" aria-pressed={picked === s.value} onClick={() => choose(s.value)}>
-                  <span><b>{s.time}</b><small>{s.part}</small></span>
+                <button key={s.value} type="button" className="lp-slot" aria-pressed={picked.value === s.value} onClick={() => choose(s)}>
+                  <span className="lp-slot__main"><b>{s.time}</b><span>{s.name}<small>{s.style}</small></span></span>
                   <span className="lp-slot__dot"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg></span>
                 </button>
               ))}
@@ -206,8 +252,8 @@ function SlotPicker() {
         ))}
       </div>
       <div className="lp-pick">
-        <p>Hai scelto<b ref={pickedRef}>{picked.charAt(0).toUpperCase() + picked.slice(1)}</b></p>
-        <WaButton slot={picked} label="Prenota la prova gratuita in questo orario" />
+        <p>Hai scelto<b ref={pickedRef}>{picked.value.charAt(0).toUpperCase() + picked.value.slice(1)}</b></p>
+        <WaButton text={`Ciao Laura, vorrei prenotare la lezione di prova gratuita di ${picked.value}.`} label="Prenota su WhatsApp" />
       </div>
     </div>
   )
@@ -287,89 +333,6 @@ function ReviewStack() {
   )
 }
 
-/* ── Mappa e indirizzo ── */
-function PlaceCard() {
-  const mapRef = useRef<HTMLDivElement>(null)
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [copied, setCopied] = useState('')
-  const addrRef = useRef<HTMLParagraphElement>(null)
-  const q = encodeURIComponent(ADDRESS)
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(ADDRESS)
-      setCopied('Indirizzo copiato. Incollalo nel navigatore.')
-    } catch {
-      const el = addrRef.current
-      if (el) { const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s?.removeAllRanges(); s?.addRange(r) }
-      setCopied('Indirizzo selezionato: premi Copia.')
-    }
-  }
-
-  useEffect(() => {
-    const map = mapRef.current, svg = svgRef.current
-    if (!map || !svg || reducedMotion()) return
-    const onMove = (e: PointerEvent) => {
-      const r = map.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5
-      svg.style.transform = `perspective(900px) rotateX(${-y * 7}deg) rotateY(${x * 9}deg) translate(${-x * 10}px,${-y * 8}px)`
-    }
-    const onLeave = () => { svg.style.transform = '' }
-    map.addEventListener('pointermove', onMove)
-    map.addEventListener('pointerleave', onLeave)
-    let io: IntersectionObserver | null = null
-    if (map.getBoundingClientRect().top > window.innerHeight * 1.12) {
-      io = new IntersectionObserver(es => {
-        if (!es[0].isIntersecting) return
-        io?.disconnect()
-        anime({ targets: svg.querySelectorAll('.lp-st'), strokeDashoffset: [anime.setDashoffset, 0], duration: 1300, delay: anime.stagger(140), easing: 'easeInOutSine' })
-        anime({ targets: svg.querySelector('.lp-route'), strokeDashoffset: [anime.setDashoffset, 0], duration: 1400, delay: 700, easing: 'easeInOutCubic' })
-        anime({ targets: svg.querySelector('.lp-pin'), translateY: [-70, 0], opacity: [0, 1], duration: 1200, delay: 1800, easing: 'spring(1, 80, 9, 0)' })
-      }, { rootMargin: '0px 0px 12% 0px' })
-      io.observe(map)
-    }
-    return () => { io?.disconnect(); map.removeEventListener('pointermove', onMove); map.removeEventListener('pointerleave', onLeave) }
-  }, [])
-
-  return (
-    <div className="lp-place" data-reveal>
-      <div className="lp-map" ref={mapRef} aria-hidden="true">
-        <svg ref={svgRef} viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
-          <path className="lp-park" d="M262 196c34-24 96-12 116 22s-12 74-64 74-84-60-52-96Z" />
-          <rect className="lp-blk" x="20" y="20" width="110" height="80" rx="12" />
-          <rect className="lp-blk" x="180" y="10" width="100" height="70" rx="12" />
-          <rect className="lp-blk" x="30" y="150" width="90" height="55" rx="12" />
-          <rect className="lp-blk" x="250" y="125" width="60" height="55" rx="12" />
-          <rect className="lp-blk" x="340" y="20" width="70" height="90" rx="12" />
-          <path className="lp-st" strokeWidth="16" d="M-10 122 C 90 108, 180 144, 410 100" />
-          <path className="lp-st" strokeWidth="11" d="M150 -10 C 160 80, 220 160, 240 310" />
-          <path className="lp-st" strokeWidth="8" d="M-10 226 L 410 252" />
-          <path className="lp-st" strokeWidth="7" d="M318 -10 L 332 310" />
-          <path className="lp-st" strokeWidth="5" d="M70 -10 L 86 310" />
-          <path className="lp-route" d="M24 290 C 70 240, 120 214, 184 186 S 222 156, 226 146" />
-          <circle className="lp-pulse" cx="226" cy="146" r="9" />
-          <g className="lp-pin"><path className="lp-pin__body" d="M226 146c0 0-15-16-15-27a15 15 0 0 1 30 0c0 11-15 27-15 27Z" /><circle className="lp-pin__dot" cx="226" cy="119" r="5.5" /></g>
-        </svg>
-        <span className="lp-map__tag">Mappa indicativa</span>
-      </div>
-      <div className="lp-place__info">
-        <p className="lp-addr" ref={addrRef}><Txt>{ADDRESS.replace(', Porcia (PN)', '')}</Txt><small>Porcia (PN)</small></p>
-        <div className="lp-actions">
-          <a className="lp-pill lp-pill--primary" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24"><path d="M12 21s-7-7.5-7-12a7 7 0 0 1 14 0c0 4.5-7 12-7 12Z" /><circle cx="12" cy="9" r="2.5" /></svg>Google Maps
-          </a>
-          <a className="lp-pill" href={`https://maps.apple.com/?q=${q}`} target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2Z" /></svg>Apple Maps
-          </a>
-          <button className="lp-pill" type="button" onClick={copy}>
-            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>Copia indirizzo
-          </button>
-        </div>
-        <p className="lp-copied" aria-live="polite">{copied}</p>
-      </div>
-    </div>
-  )
-}
-
 function FaqList() {
   const [open, setOpen] = useState<number | null>(null)
   return (
@@ -389,13 +352,77 @@ function FaqList() {
   )
 }
 
+/* ── Calendario Yoga & Lab: eventi veri dall'admin, altrimenti l'anteprima di Laura ── */
+function EventsDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
+  const { events } = useApp()
+  const upcoming = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10)
+    return events.filter(e => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  }, [events])
+  const close = () => dialogRef.current?.close()
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="lp-dialog"
+      aria-labelledby="lp-cal-title"
+      onClick={e => { if (e.target === e.currentTarget) close() }}
+    >
+      <div className="lp-dialog__in">
+        <button type="button" className="lp-dialog__close" aria-label="Chiudi il calendario" onClick={close}>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <p className="lp-eyebrow">Prossimi appuntamenti</p>
+        <h2 id="lp-cal-title">Yoga <span className="lp-acc">&amp; Lab</span></h2>
+        <p className="lp-dialog__intro">Esperienze di yoga, creatività e benessere per stare insieme, conoscere nuove persone e uscire dalla routine.</p>
+
+        <div className="lp-cal">
+          {upcoming.length > 0 ? upcoming.map(e => {
+            const d = new Date(`${e.date}T00:00:00`)
+            const full = e.maxParticipants > 0 && e.bookings.length >= e.maxParticipants
+            return (
+              <article key={e.id} className="lp-cal__row">
+                <img src={e.imageUrl || imgLabLaboratorio} alt="" loading="lazy" />
+                <div className="lp-cal__date"><strong>{d.getDate()}</strong><span>{d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '').toUpperCase()}</span></div>
+                <div className="lp-cal__txt"><h3>{e.title}</h3><p>{e.description || `Ore ${e.time}${e.location ? ` · ${e.location}` : ''}`}</p></div>
+                <Link className="lp-pill lp-pill--primary" to={`/eventi/${e.id}`}>{full ? "Lista d'attesa" : 'Prenota il tuo posto'}</Link>
+              </article>
+            )
+          }) : (
+            <>
+              <p className="lp-cal__note"><Txt>[Anteprima: date e temi da confermare. Spariscono da sole quando inserisci il primo evento in admin]</Txt></p>
+              {PREVIEW_EVENTS.map(e => (
+                <article key={e.title} className="lp-cal__row">
+                  <img src={e.img} alt="" loading="lazy" />
+                  <div className="lp-cal__date"><strong>{e.day}</strong><span>{e.month}</span></div>
+                  <div className="lp-cal__txt"><h3>{e.title}</h3><p>{e.text}</p></div>
+                  <span className="lp-cal__status">Prenotazioni in arrivo</span>
+                </article>
+              ))}
+            </>
+          )}
+        </div>
+
+        <div className="lp-community">
+          <h3>Entra nella community</h3>
+          <p>Rimani aggiornato sui prossimi eventi e vivi nuove esperienze insieme a noi.</p>
+          {WA_GROUP
+            ? <a className="lp-btn" href={WA_GROUP} target="_blank" rel="noopener noreferrer"><span className="lp-btn__ico"><WaIcon /></span>Unisciti al gruppo WhatsApp</a>
+            : <p><Txt>[Link al gruppo WhatsApp da inserire]</Txt></p>}
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
 export default function Landing() {
   const { currentStudent } = useApp()
   const rootRef = useRef<HTMLDivElement>(null)
+  const calRef = useRef<HTMLDialogElement>(null)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    document.title = 'Yoga a Porcia | Laura Pagnossin'
+    document.title = 'Yoga a Porcia e Pordenone | Laura Pagnossin'
     const onScroll = () => setScrolled(window.scrollY > 20)
     window.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
@@ -437,19 +464,21 @@ export default function Landing() {
     return () => { io.disconnect(); cleanups.forEach(c => c()) }
   }, [])
 
+  const tickerWords = ['Condivisione', 'Yoga', 'Creatività', 'Benessere']
+
   return (
     <div className="lp" ref={rootRef}>
       <nav className={`lp-nav${scrolled ? ' is-scrolled' : ''}`}>
         <div className="lp-wrap">
           <div className="lp-nav__in">
             <Link to="/" className="lp-brand" aria-label="Laura Pagnossin, home"><img src={logoFull} alt="Laura Pagnossin" /></Link>
-            <div className="lp-nav__links"><a href="#orari">Orari</a><a href="#lezioni">Le lezioni</a><a href="#laura">Chi sono</a><a href="#dove">Dove</a></div>
+            <div className="lp-nav__links"><a href="#chi">Chi sono</a><a href="#lezioni">Lezioni</a><a href="#eventi">Eventi</a></div>
             <div className="lp-nav__cta">
               {/* Chi ha già la sessione aperta salta il login e va dritto all'area lezioni */}
               <Link to={currentStudent ? LESSONS_PATH : '/accedi'} className="lp-login" aria-label="Accedi">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg><span className="lp-t">Accedi</span>
               </Link>
-              <a className="lp-btn lp-btn--sm" href={waLink()} target="_blank" rel="noopener noreferrer" onClick={trackContact} aria-label="Prenota la prova su WhatsApp">
+              <a className="lp-btn lp-btn--sm" href={waLink(TRIAL_TEXT)} target="_blank" rel="noopener noreferrer" onClick={trackContact} aria-label="Prenota la prova su WhatsApp">
                 <span className="lp-btn__ico"><WaIcon /></span><span className="lp-t">Prenota la prova</span>
               </a>
             </div>
@@ -462,30 +491,29 @@ export default function Landing() {
         <PathsCanvas />
         <div className="lp-wrap lp-hero__grid">
           <div className="lp-hero__text">
-            <h1 className="lp-h1" aria-label="Yoga a Porcia">
-              <span className="lp-line"><span className="lp-in">Yoga</span></span>
-              <span className="lp-line"><span className="lp-in"><span className="lp-acc">a</span> Porcia</span></span>
+            <h1 className="lp-h1" aria-label="Yoga, creatività e benessere.">
+              <span className="lp-line"><span className="lp-in">Yoga,</span></span>
+              <span className="lp-line"><span className="lp-in">creatività</span></span>
+              <span className="lp-line"><span className="lp-in"><span className="lp-acc">e</span> benessere.</span></span>
             </h1>
-            <p className="lp-lead" data-in>Ciao, sono Laura. Insegno yoga in sala il lunedì e il giovedì, <strong>in gruppi di massimo 15 persone</strong>. La prima lezione è gratuita: scrivimi su WhatsApp e scegli l'orario.</p>
-            <div data-in><WaButton label="Prenota la prova su WhatsApp" /></div>
+            <p className="lp-lead" data-in>Lezioni di yoga a Porcia e Pordenone, laboratori creativi ed esperienze di benessere in Friuli.</p>
+            <div data-in><a className="lp-btn lp-magnet" href="#prenota"><span className="lp-btn__ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg></span>Prenota la tua prova gratuita</a></div>
           </div>
           <div className="lp-hero__media">
-            <div className="lp-media lp-media--video" role="img" aria-label="Segnaposto video">
-              <div className="lp-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" /></svg></div>
-              <span>Video verticale: Laura si presenta</span>
-              <small>20-30 secondi, girato col telefono</small>
+            <div className="lp-media lp-media--video">
+              <video src={videoLaura} poster={videoPoster} controls playsInline preload="none" aria-label="Video: Laura si presenta" />
             </div>
-            <div className="lp-chip lp-chip--1"><i><svg viewBox="0 0 24 24"><path d="M8 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM16 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5" /></svg></i><span><b>15 persone</b>al massimo per classe</span></div>
-            <div className="lp-chip lp-chip--2"><i><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg></i><span><b>Prima lezione</b>gratuita</span></div>
+            <div className="lp-chip lp-chip--1"><i><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg></i><span><b>Prima lezione</b>gratuita</span></div>
+            <div className="lp-chip lp-chip--2"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg></i><span><b>60 minuti</b>a lezione</span></div>
           </div>
         </div>
       </header>
 
-      <div className="lp-marquee" aria-label="Orari: lunedì 9:15 e 18:30, giovedì 18:20 e 19:30">
+      <div className="lp-marquee" aria-label={tickerWords.join(', ')}>
         <div className="lp-track" aria-hidden="true">
           {[0, 1].map(k => (
             <span key={k} className="lp-track__set">
-              <span>Lunedì <em>9:15</em></span><span>Lunedì <em>18:30</em></span><span>Giovedì <em>18:20</em></span><span>Giovedì <em>19:30</em></span><span>Prima lezione <em>gratuita</em></span>
+              {[...tickerWords, ...tickerWords].map((w, i) => <span key={i}>{w}</span>)}
             </span>
           ))}
         </div>
@@ -494,52 +522,63 @@ export default function Landing() {
       <main>
         <section className="lp-sec" id="per-chi">
           <div className="lp-wrap">
-            <div className="lp-head" data-reveal><h2>Fa per te <span className="lp-acc">se ti riconosci</span> qui</h2></div>
-            <div className="lp-rows">
+            <div className="lp-head" data-reveal><h2>Fa per te <span className="lp-acc">se...</span></h2></div>
+            <div className="lp-forwho">
               {FOR_WHO.map(r => (
-                <div key={r.text} className="lp-row" data-reveal>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d={r.icon} /></svg><p>{r.text}</p>
+                <div key={r.text} className="lp-forwho__item" data-reveal>
+                  <img src={r.icon} alt="" width="56" height="56" /><p>{r.text}</p>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
-
-        <section className="lp-sec lp-sec--tight" id="orari">
-          <div className="lp-wrap">
-            <div className="lp-head" data-reveal>
-              <h2>Scegli <span className="lp-acc">il tuo</span> orario</h2>
-              <p className="lp-sub">Seleziona l'orario che preferisci e premi "Prenota la prova gratuita in questo orario". Si apre WhatsApp con un messaggio per me già scritto, con il giorno e l'ora che hai scelto. Ti basta premere invia.</p>
-            </div>
-            <SlotPicker />
+            <p className="lp-forwho__note" data-reveal>Puoi iniziare esattamente da dove sei.</p>
           </div>
         </section>
 
         <section className="lp-sec lp-sec--tight" id="lezioni">
           <div className="lp-wrap">
-            <div className="lp-head" data-reveal><h2>Cosa trovi <span className="lp-acc">in sala</span></h2></div>
-            <div className="lp-bento">
-              <div className="lp-tile lp-media lp-media--photo lp-tile--photo" data-reveal role="img" aria-label="Segnaposto foto"><CameraIcon /><span>Foto: la sala pronta, con i tappetini stesi</span></div>
-              <div className="lp-tile lp-tile--green" data-reveal><span className="lp-num">60′</span><h3>Un'ora piena</h3><p>Di pratica guidata, dall'inizio alla fine.</p></div>
-              <div className="lp-tile" data-reveal><span className="lp-num">15</span><h3>Persone al massimo</h3><p>Vi vedo tutti e correggo quando serve.</p></div>
-              <div className="lp-tile lp-tile--wide" data-reveal><h3>Si parte dal tuo livello</h3><p>Alla prima lezione dimmelo: ti mostro come adattare le posizioni.</p></div>
-              <div className="lp-tile lp-tile--wide" data-reveal><h3><Txt>[Stile di yoga]</Txt></h3><p><Txt>[1 riga su come sono le mie lezioni]</Txt></p></div>
+            <div className="lp-head" data-reveal><h2>Pratichiamo <span className="lp-acc">insieme.</span></h2></div>
+            <div className="lp-offers">
+              <article className="lp-offer" data-reveal>
+                <img className="lp-offer__img" src={imgGruppo} alt="Lezione di yoga di gruppo in sala" loading="lazy" />
+                <div className="lp-offer__body">
+                  <h3>Lezioni di gruppo</h3>
+                  <p>Corsi di yoga a Porcia, dalle pratiche più dolci a quelle più dinamiche, adatti a ogni livello.</p>
+                  <p className="lp-offer__strong">La prima lezione è gratuita.</p>
+                  <a className="lp-btn lp-magnet" href="#prenota"><span className="lp-btn__ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg></span>Prenota la tua lezione</a>
+                </div>
+              </article>
+              <article className="lp-offer" data-reveal>
+                <img className="lp-offer__img" src={imgPrivate} alt="Insegnante che corregge una posizione durante una lezione privata" loading="lazy" />
+                <div className="lp-offer__body">
+                  <h3>Lezioni private</h3>
+                  <p>Pratiche individuali, di coppia o per piccoli gruppi, costruite intorno alle tue esigenze.</p>
+                  <p className="lp-offer__strong">In sala o a domicilio.</p>
+                  <WaButton text="Ciao Laura, vorrei informazioni sulle lezioni private." label="Contattami" />
+                </div>
+              </article>
             </div>
           </div>
         </section>
 
-        <section className="lp-sec lp-sec--tight" id="laura">
+        <section className="lp-sec lp-sec--tight" id="prenota">
+          <div className="lp-wrap">
+            <div className="lp-head" data-reveal>
+              <h2>Prenota la tua prima lezione <span className="lp-acc">di gruppo gratuita.</span></h2>
+              <p className="lp-sub">Scegli la lezione che preferisci. Si apre WhatsApp con il messaggio già scritto: ti basta premere invia.</p>
+            </div>
+            <SlotPicker />
+          </div>
+        </section>
+
+        <section className="lp-sec lp-sec--tight" id="chi">
           <div className="lp-wrap lp-about">
-            <div className="lp-media lp-media--photo lp-portrait" data-reveal role="img" aria-label="Segnaposto foto"><CameraIcon /><span>Foto di Laura, in sala o all'aperto</span></div>
+            <img className="lp-portrait" src={imgLaura} alt="Laura Pagnossin seduta sul tappetino in sala" loading="lazy" data-reveal />
             <div className="lp-about__text" data-reveal>
-              <h2>Laura <span className="lp-acc">Pagnossin</span></h2>
-              <p className="lp-role">Insegno yoga a Porcia</p>
-              <p><Txt>[Paragrafo 1: come ho iniziato con lo yoga, in 2-3 righe]</Txt></p>
-              <p><Txt>[Paragrafo 2: perché ho aperto le lezioni a Porcia e a cosa sto attenta in sala]</Txt></p>
-              <ul className="lp-creds">
-                <li><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5" /><path d="M9 13l-2 8 5-3 5 3-2-8" /></svg><Txt>[La mia formazione]</Txt></li>
-                <li><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10" /></svg><Txt>[Da quanto insegno]</Txt></li>
-              </ul>
+              <h2>Ciao, sono <span className="lp-acc">Laura.</span></h2>
+              <p className="lp-role">Insegnante di yoga</p>
+              <p>Ho incontrato lo yoga circa dieci anni fa, quasi per caso, e da allora non ho più smesso di praticare.</p>
+              <p>Per me lo yoga è un ritorno a casa: uno spazio in cui riconnetterti con te, attraverso il movimento, il respiro e la consapevolezza.</p>
+              <p>Oggi condivido questa passione attraverso le mie lezioni ed esperienze dedicate al benessere e alla creatività.</p>
             </div>
           </div>
         </section>
@@ -547,24 +586,113 @@ export default function Landing() {
         <section className="lp-sec lp-sec--tight" id="voci">
           <div className="lp-wrap lp-reviews">
             <div className="lp-head lp-head--flush" data-reveal>
-              <h2>Le parole di chi <span className="lp-acc">pratica con me</span></h2>
+              <h2>Le parole di chi <span className="lp-acc">pratica con me.</span></h2>
             </div>
             <div><ReviewStack /></div>
           </div>
         </section>
 
-        <section className="lp-sec lp-sec--tight" id="dove">
+        <section className="lp-sec lp-sec--tight" id="eventi">
           <div className="lp-wrap">
-            <div className="lp-head" data-reveal><h2>La <span className="lp-acc">sala</span></h2></div>
-            <PlaceCard />
-            <div className="lp-media lp-media--photo lp-entrance" data-reveal role="img" aria-label="Segnaposto foto"><CameraIcon /><span>Foto: l'ingresso della sala visto dalla strada</span></div>
+            <div className="lp-head lp-head--center" data-reveal>
+              <p className="lp-eyebrow">Eventi ed esperienze</p>
+              <h2>Esperienze da vivere, <span className="lp-acc">da ricordare.</span></h2>
+              <p className="lp-sub">Scopri nuovi modi di prenderti cura di te, sperimentare e condividere.</p>
+            </div>
+            <div className="lp-lab">
+              <div className="lp-pair" data-reveal>
+                <img src={imgLabYoga} alt="Tappetino e cuscino da yoga in sala" loading="lazy" />
+                <img src={imgLabLaboratorio} alt="Mani che modellano una ciotola di argilla" loading="lazy" />
+              </div>
+              <div className="lp-lab__text" data-reveal>
+                <h2>Yoga <span className="lp-acc">&amp; Lab</span></h2>
+                <p className="lp-lab__lead">Esperienze per uscire dalla routine e sperimentare qualcosa di nuovo.</p>
+                <p>Un format che nasce dal mio desiderio di unire la passione per lo yoga e la creatività, creando occasioni di incontro e condivisione.</p>
+                <ul className="lp-checks">
+                  {LAB_POINTS.map(p => (
+                    <li key={p.b}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10" /></svg><span><b>{p.b}</b> {p.t}</span></li>
+                  ))}
+                </ul>
+                <p className="lp-lab__note">Non serve avere esperienza e puoi partecipare anche da sola o da solo: Yoga &amp; Lab è anche un'occasione per conoscere persone con cui condividere interessi e passioni.</p>
+                <button type="button" className="lp-btn lp-magnet" aria-haspopup="dialog" onClick={() => calRef.current?.showModal()}>
+                  <span className="lp-btn__ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg></span>Scopri i prossimi eventi
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-sec lp-sec--tight" id="su-misura">
+          <div className="lp-wrap">
+            <div className="lp-head lp-head--center" data-reveal>
+              <p className="lp-eyebrow">Eventi su misura</p>
+              <h2>Ogni occasione merita <span className="lp-acc">la sua esperienza.</span></h2>
+              <p className="lp-sub">Creo esperienze personalizzate di benessere, creatività e natura in Friuli, in collaborazione con professionisti del territorio.</p>
+            </div>
+            <div className="lp-offers">
+              <article className="lp-offer" data-reveal>
+                <div className="lp-pair lp-pair--wide">
+                  <img src={imgPrivatiYoga} alt="Gruppo seduto in cerchio sui tappetini" loading="lazy" />
+                  <img src={imgPrivatiEvento} alt="Tavola apparecchiata con fiori e candele" loading="lazy" />
+                </div>
+                <div className="lp-offer__body">
+                  <h3>Eventi privati</h3>
+                  <p>Un compleanno, un addio al nubilato o un momento speciale da condividere con le persone a cui tieni. Ti aiuto a creare un'esperienza originale, pensata per te.</p>
+                </div>
+              </article>
+              <article className="lp-offer" data-reveal>
+                <div className="lp-pair lp-pair--wide">
+                  <img src={imgTeamYoga} alt="Pratica di yoga di gruppo in una sala luminosa" loading="lazy" />
+                  <img src={imgTeamBuilding} alt="Persone che dipingono insieme attorno a un tavolo" loading="lazy" />
+                </div>
+                <div className="lp-offer__body">
+                  <h3>Team building</h3>
+                  <p>Offri al tuo team un momento di benessere e condivisione attraverso workshop di yoga e creatività, per vivere insieme un'esperienza unica.</p>
+                  <p>Personalizzo ogni attività in base alle esigenze della tua azienda.</p>
+                </div>
+              </article>
+            </div>
+
+            <h3 className="lp-compose" data-reveal>Componi la tua esperienza.</h3>
+            <div className="lp-activities">
+              {ACTIVITIES.map(a => (
+                <article key={a.title} className="lp-activity" data-reveal>
+                  <img src={a.img} alt={a.alt} loading="lazy" />
+                  <div><h4>{a.title}</h4><p>{a.text}</p></div>
+                </article>
+              ))}
+            </div>
+            <p className="lp-forwho__note" data-reveal>Puoi scegliere anche esperienze senza yoga.</p>
+
+            <div className="lp-organize" data-reveal>
+              <div>
+                <h3>Creatività, passione e cura dei dettagli.</h3>
+                <p>Grazie alla mia esperienza nel project management, mi occupo di ogni aspetto organizzativo, dalla scelta delle attività alla location.</p>
+              </div>
+              <WaButton text="Ciao Laura, vorrei organizzare un evento su misura." label="Costruiamo il tuo evento" className="lp-btn--light" />
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-sec lp-sec--tight" id="gift-card">
+          <div className="lp-wrap lp-gift">
+            <img src={imgGift} alt="Gift card con nastro e rametto di eucalipto" loading="lazy" data-reveal />
+            <div className="lp-gift__text" data-reveal>
+              <h2>Regala tempo, <span className="lp-acc">regala un'esperienza.</span></h2>
+              <p>Scegli una gift card per regalare lezioni di yoga, workshop ed esperienze di benessere.</p>
+              <ul className="lp-creds">
+                <li><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M12 7v13M3 11h18M12 7c-2-4-6-3-6-1s3 1 6 1c3 0 6 1 6-1s-4-3-6 1" /></svg>Cartacea o digitale</li>
+                <li><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>Validità 12 mesi</li>
+              </ul>
+              <WaButton text="Ciao Laura, vorrei regalare una gift card." label="Richiedi una gift card" />
+            </div>
           </div>
         </section>
 
         <section className="lp-sec lp-sec--tight" id="faq">
           <div className="lp-wrap lp-faq-grid">
             <div className="lp-head" data-reveal>
-              <h2>Prima della <span className="lp-acc">lezione</span></h2>
+              <h2>Domande <span className="lp-acc">frequenti.</span></h2>
               <p className="lp-sub">Se hai un dubbio che qui non trovi, scrivimi su WhatsApp.</p>
             </div>
             <FaqList />
@@ -574,9 +702,9 @@ export default function Landing() {
         <section className="lp-sec lp-sec--tight">
           <div className="lp-wrap">
             <div className="lp-final" data-reveal>
-              <h2>Scegli l'orario e <span className="lp-acc">vieni a provare</span></h2>
-              <WaButton label="Prenota la prova su WhatsApp" className="lp-btn--light" />
-              <p className="lp-final__note">La prima lezione è gratuita.</p>
+              <h2>Iniziamo <span className="lp-acc">da qui.</span></h2>
+              <p className="lp-final__lead">Hai una domanda o vuoi vivere un'esperienza insieme?</p>
+              <WaButton text="Ciao Laura, " label="Scrivimi su WhatsApp" className="lp-btn--light" />
               <p className="lp-final__members">Sei già iscritto? <Link to={LESSONS_PATH}>Vai alle lezioni</Link></p>
             </div>
           </div>
@@ -585,12 +713,14 @@ export default function Landing() {
 
       <footer className="lp-footer">
         <div className="lp-wrap">
-          <span>© 2026 Laura Pagnossin · Yoga a Porcia</span>
+          <span>© 2026 Laura Pagnossin · Porcia · Pordenone · Friuli Venezia Giulia</span>
           <span>
-            <Link to={LESSONS_PATH}>Area lezioni</Link> · <Link to="/accedi">Accedi</Link> · <Link to="/registrati">Registrati</Link>
+            <Link to={LESSONS_PATH}>Area lezioni</Link> · <Link to="/accedi">Accedi</Link> · <Link to="/registrati">Registrati</Link> · <Txt>[Privacy policy]</Txt> · <Txt>[Cookie policy]</Txt>
           </span>
         </div>
       </footer>
+
+      <EventsDialog dialogRef={calRef} />
     </div>
   )
 }
