@@ -114,10 +114,11 @@ const FAQ = [
   { q: 'Sono già iscritto. Dove prenoto le lezioni?', a: "Nell'area lezioni: accedi con la tua email e scegli la lezione dal calendario." },
 ]
 
-const REVIEWS = [
-  { quote: "[Frase vera di un'iscritta o un iscritto, presa da un messaggio WhatsApp]", who: '[Nome, da quanto pratica]', initial: 'A' },
-  { quote: '[Seconda testimonianza: meglio se parla della prima lezione]', who: '[Nome, da quanto pratica]', initial: 'B' },
-  { quote: '[Terza testimonianza: meglio se parla di un evento Yoga & Lab]', who: '[Nome, da quanto pratica]', initial: 'C' },
+// Recensioni provvisorie di Laura (07/12/2026): senza nome finché non arrivano quelle degli studenti.
+const REVIEWS: { quote: string; who?: string; initial?: string }[] = [
+  { quote: 'Era la mia prima esperienza con lo yoga e non sapevo bene cosa aspettarmi. Laura mi ha messa subito a mio agio e sono riuscita a seguire tutta la lezione senza difficoltà. Una bellissima scoperta!' },
+  { quote: "Aspetto sempre con piacere il momento della lezione. Dopo una giornata di lavoro è proprio quello che mi serve per staccare, rilassarmi e dedicare un po' di tempo a me stessa. Mi sento molto meglio anche fisicamente." },
+  { quote: 'Laura è molto preparata, attenta e riesce a trasmettere la sua passione. Apprezzo particolarmente il fatto che proponga sempre diverse alternative durante la pratica e che ogni lezione sia diversa dalla precedente. Si è creato anche un bellissimo ambiente!' },
 ]
 
 /** Evidenzia i placeholder [tra parentesi quadre]. */
@@ -324,7 +325,7 @@ function ReviewStack() {
               onPointerCancel={isFront ? () => { dragging.current = false; setIsDragging(false); setDrag(0) } : undefined}
             >
               <p className="lp-card__quote"><Txt>{r.quote}</Txt></p>
-              <div className="lp-who"><i>{r.initial}</i><span><Txt>{r.who}</Txt></span></div>
+              {r.who && <div className="lp-who">{r.initial && <i>{r.initial}</i>}<span><Txt>{r.who}</Txt></span></div>}
             </article>
           )
         })}
